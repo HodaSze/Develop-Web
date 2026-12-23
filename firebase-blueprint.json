@@ -1,0 +1,834 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account allowed to manage menus, packages, gallery, and testimonials.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google email address of the administrator.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the administrator.",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role assigned to the administrator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was last updated."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "WeeklyMenuItem": {
+      "title": "WeeklyMenuItem",
+      "description": "Daily meal menu item for a specific catering package, weekday, and meal session.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packageId": {
+          "type": "string",
+          "enum": [
+            "reguler",
+            "funsize",
+            "bigsize",
+            "fampack",
+            "diet",
+            "funhealthy",
+            "freshealthy"
+          ]
+        },
+        "day": {
+          "type": "string",
+          "enum": ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"]
+        },
+        "session": {
+          "type": "string",
+          "enum": ["Lunch", "Dinner"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "packageId",
+        "day",
+        "session",
+        "name",
+        "description",
+        "note",
+        "updatedAt"
+      ]
+    },
+    "PackagePricelist": {
+      "title": "PackagePricelist",
+      "description": "Catering package details and pricing tiers across reusable and disposable packaging.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "reguler",
+            "funsize",
+            "bigsize",
+            "fampack",
+            "diet",
+            "funhealthy",
+            "freshealthy"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "imageAlt": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "reusable": {
+          "type": "object",
+          "description": "Map of tier IDs (harian1..makan40) to integer IDR prices."
+        },
+        "disposable": {
+          "type": "object",
+          "description": "Map of tier IDs (harian1..makan40) to integer IDR prices."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tagline",
+        "summary",
+        "image",
+        "imageAlt",
+        "reusable",
+        "disposable",
+        "updatedAt"
+      ]
+    },
+    "AddOnItem": {
+      "title": "AddOnItem",
+      "description": "Optional catering add-on item and price.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "price": {
+          "type": "number"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "price", "sortOrder", "updatedAt"]
+    },
+    "FoodGalleryVideo": {
+      "title": "FoodGalleryVideo",
+      "description": "Vertical story food gallery item showcasing daily catering dishes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "packageTag": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "caption",
+        "category",
+        "duration",
+        "packageTag",
+        "videoUrl",
+        "thumbnailUrl",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "TestimonialItem": {
+      "title": "TestimonialItem",
+      "description": "Customer testimonial displayed in the iPhone chat showcase and stacked cards.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "initials": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "area": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badgeText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "rating": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "chatTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "replyTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "waMessage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "mindayReply": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "initials",
+        "area",
+        "packageName",
+        "badgeText",
+        "rating",
+        "chatTime",
+        "replyTime",
+        "waMessage",
+        "mindayReply",
+        "quote",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "CmsConfigState": {
+      "title": "CmsConfigState",
+      "description": "Flags tracking whether default gallery or testimonials collections have been initialized in Firestore.",
+      "type": "object",
+      "properties": {
+        "galleryInitialized": {
+          "type": "boolean"
+        },
+        "testimonialsInitialized": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["galleryInitialized", "testimonialsInitialized", "updatedAt"]
+    },
+    "CoverageArea": {
+      "title": "CoverageArea",
+      "description": "Delivery coverage boundary polygon coordinates for Google Maps area verification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "points": {
+          "type": "array",
+          "description": "Ordered polygon vertices ({ lat, lng }) defining the free-delivery coverage boundary.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lat": { "type": "number" },
+              "lng": { "type": "number" }
+            },
+            "required": ["lat", "lng"]
+          }
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "points", "updatedAt"]
+    },
+    "StudioMember": {
+      "title": "StudioMember",
+      "description": "Authorized internal team member allowed to collaborate inside the hidden Creative Studio workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "division": {
+          "type": "string",
+          "enum": [
+            "Branding & Marketing",
+            "Content Writer",
+            "Visual Designer",
+            "Admin"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "division", "createdAt", "updatedAt"]
+    },
+    "CreativeContent": {
+      "title": "CreativeContent",
+      "description": "Collaborative campaign brief, copywriting draft, and visual production card for the Creative Studio.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "pillar": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "Instagram Feed",
+            "Instagram Reels",
+            "Instagram Story",
+            "TikTok",
+            "WhatsApp Broadcast",
+            "Website & Ads"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["idea", "brief", "copy", "design", "review", "ready", "posted"]
+        },
+        "publishDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "divisionOwner": {
+          "type": "string",
+          "enum": [
+            "Branding & Marketing",
+            "Content Writer",
+            "Visual Designer"
+          ]
+        },
+        "assigneeName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "menuRefId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "menuRefLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "brief": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "hook": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "caption": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "cta": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "hashtags": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "designBrief": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "referenceAssetUrl": {
+          "type": "string",
+          "maxLength": 120000,
+          "description": "Reference asset URL (http/https) or compressed image preview data URL."
+        },
+        "assetUrl": {
+          "type": "string",
+          "maxLength": 120000,
+          "description": "Final asset/working file URL (http/https) or compressed image preview data URL."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "pillar",
+        "channel",
+        "format",
+        "status",
+        "publishDate",
+        "divisionOwner",
+        "assigneeName",
+        "menuRefId",
+        "menuRefLabel",
+        "brief",
+        "hook",
+        "caption",
+        "cta",
+        "hashtags",
+        "designBrief",
+        "assetUrl",
+        "notes",
+        "createdByUid",
+        "createdByName",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BrandGuideline": {
+      "title": "BrandGuideline",
+      "description": "Shared brand kit, tone of voice, color palette, typography, and do/don't rules for internal teams.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "brandSummary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "toneOfVoice": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "audience": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "keyMessages": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "dosText": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "dontsText": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "primaryColorHex": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "accentColorHex": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "surfaceColorHex": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "inkColorHex": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "displayFont": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bodyFont": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "brandSummary",
+        "tagline",
+        "toneOfVoice",
+        "audience",
+        "keyMessages",
+        "dosText",
+        "dontsText",
+        "primaryColorHex",
+        "accentColorHex",
+        "surfaceColorHex",
+        "inkColorHex",
+        "displayFont",
+        "bodyFont",
+        "updatedByUid",
+        "updatedByName",
+        "updatedAt"
+      ]
+    },
+    "CreativeAsset": {
+      "title": "CreativeAsset",
+      "description": "Shared visual design asset link (logo, templates, product photos, videos, documents).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Logo & Brand Mark",
+            "Template Feed & Story",
+            "Foto Produk",
+            "Video & Reels",
+            "Font & Grafis",
+            "Dokumen & Brief"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "approved", "archived"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "category",
+        "format",
+        "url",
+        "notes",
+        "status",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin user accounts permitted to edit catering CMS data."
+    },
+    "/weekly_menus/{menuId}": {
+      "schema": { "$ref": "#/entities/WeeklyMenuItem" },
+      "description": "Weekly catering menu items publicly readable and admin-editable."
+    },
+    "/package_pricelists/{packageId}": {
+      "schema": { "$ref": "#/entities/PackagePricelist" },
+      "description": "Catering package details and pricing tiers publicly readable and admin-editable."
+    },
+    "/add_on_items/{addOnId}": {
+      "schema": { "$ref": "#/entities/AddOnItem" },
+      "description": "Optional catering add-on items publicly readable and admin-editable."
+    },
+    "/food_gallery_videos/{videoId}": {
+      "schema": { "$ref": "#/entities/FoodGalleryVideo" },
+      "description": "Food gallery story videos publicly readable and admin-editable."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/TestimonialItem" },
+      "description": "Customer testimonials publicly readable and admin-editable."
+    },
+    "/cms_config/{configId}": {
+      "schema": { "$ref": "#/entities/CmsConfigState" },
+      "description": "CMS initialization state flags."
+    },
+    "/coverage_areas/{areaId}": {
+      "schema": { "$ref": "#/entities/CoverageArea" },
+      "description": "Delivery coverage boundary polygons publicly readable and admin-editable."
+    },
+    "/studio_members/{memberId}": {
+      "schema": { "$ref": "#/entities/StudioMember" },
+      "description": "Authorized internal team members allowed to access the Creative Studio workspace."
+    },
+    "/creative_contents/{contentId}": {
+      "schema": { "$ref": "#/entities/CreativeContent" },
+      "description": "Internal collaborative content briefs, copy drafts, and design production items."
+    },
+    "/brand_guidelines/{guidelineId}": {
+      "schema": { "$ref": "#/entities/BrandGuideline" },
+      "description": "Internal shared Brand Kit and communication guidelines."
+    },
+    "/creative_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/CreativeAsset" },
+      "description": "Internal visual asset library links (Drive, Figma, Canva, templates)."
+    }
+  }
+}

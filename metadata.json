@@ -1,0 +1,8 @@
+{
+  "name": "Remix FIX-",
+  "description": "Imported from GitHub: HodaSze/FIX-",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

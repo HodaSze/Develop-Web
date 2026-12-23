@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-studio: "Archivo", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  @media (max-width: 767px) {
+    html {
+      scroll-snap-type: y proximity;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+      scroll-snap-type: none;
+    }
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-studio {
+  font-family: var(--font-studio);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+video.dcj-story-video::-webkit-media-controls,
+video.dcj-story-video::-webkit-media-controls-enclosure,
+video.dcj-story-video::-webkit-media-controls-panel,
+video.dcj-story-video::-webkit-media-controls-start-playback-button,
+video.dcj-story-video::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Global Dark Mode Adaptation for Clean Minimalist Forest Charcoal Palette */
+html.dark body {
+  background-color: #07110a;
+  color: #edf5ee;
+}
+
+html.dark #root > div.bg-white,
+html.dark main > section.bg-white {
+  background-color: #07110a;
+  color: #edf5ee;
+  border-color: rgba(216, 255, 158, 0.08);
+}
+
+/* Preserve bright white CTA pill in hero and authentic WhatsApp iPhone screen */
+html.dark [data-theme-preserve] {
+  color: #06140a;
+}
+
+/* Frosted glass panels, modals, cards, inputs, and light chips */
+html.dark :not([data-theme-preserve]):not([data-theme-preserve] *) {
+  --dcj-dark-glass: rgba(14, 30, 20, 0.78);
+}
+
+html.dark main > section:not(#beranda):not(#tentang) .bg-white,
+html.dark [role="dialog"] .bg-white,
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-white/"],
+html.dark [role="dialog"] [class*="bg-white/"],
+html.dark [role="dialog"][class*="bg-white/"] {
+  background-color: rgba(16, 35, 23, 0.86);
+  border-color: rgba(216, 255, 158, 0.14);
+}
+
+html.dark [role="dialog"].fixed,
+html.dark [role="dialog"] > div[class*="bg-white/"] {
+  background-color: rgba(11, 24, 16, 0.94);
+  border-color: rgba(216, 255, 158, 0.16);
+}
+
+html.dark [role="dialog"] [data-glass-login="card"] {
+  background-color: rgba(16, 36, 24, 0.72);
+  border-color: rgba(216, 255, 158, 0.22);
+}
+
+html.dark [role="dialog"] [data-glass-login="card"] button[class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(216, 255, 158, 0.16);
+}
+
+html.dark [role="dialog"] [data-glass-login="card"] button[class*="bg-white/"]:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+html.dark [role="dialog"] [data-glass-login="card"] span[class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #eff6f0;
+}
+
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#EFF3EF"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#EEF2EE"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#EDF2EE"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#ECEFED"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#E7ECE8"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#F5F8F5"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#F8FAF8"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#F7FAF7"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#F3F7F4"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#F1F5F1"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#EFF6F0"],
+html.dark main > section:not(#beranda):not(#tentang) [class*="bg-[#F2F6F3"],
+html.dark [role="dialog"] [class*="bg-[#EFF3EF"],
+html.dark [role="dialog"] [class*="bg-[#ECEFED"],
+html.dark [role="dialog"] [class*="bg-[#F5F8F5"],
+html.dark [role="dialog"] [class*="bg-[#F8FAF8"],
+html.dark [role="dialog"] [class*="bg-[#EFF6F0"],
+html.dark [role="dialog"] [class*="bg-[#F2F6F3"] {
+  background-color: rgba(18, 38, 25, 0.82);
+  border-color: rgba(216, 255, 158, 0.14);
+}
+
+/* Primary ink -> crisp warm off-white, excluding elements inside #D8FF9E lime pills */
+html.dark main > section:not(#beranda):not(#tentang) .text-black,
+html.dark main > section:not(#beranda):not(#tentang) .text-\[\#06140A\],
+html.dark [role="dialog"] .text-\[\#06140A\] {
+  color: #eff6f0;
+}
+
+html.dark main > section:not(#beranda):not(#tentang) [class*="text-[#06140A]/"],
+html.dark [role="dialog"] [class*="text-[#06140A]/"] {
+  color: rgba(235, 245, 237, 0.8);
+}
+
+html.dark main > section:not(#beranda):not(#tentang) [class*="text-[#0A200F]"],
+html.dark [role="dialog"] [class*="text-[#0A200F]"] {
+  color: rgba(226, 240, 229, 0.72);
+}
+
+html.dark main > section:not(#beranda):not(#tentang) .text-\[\#144D29\],
+html.dark main > section:not(#beranda):not(#tentang) .text-\[\#1B6E3A\],
+html.dark [role="dialog"] .text-\[\#144D29\],
+html.dark [role="dialog"] .text-\[\#1B6E3A\] {
+  color: #7ee89d;
+}
+
+/* Keep dark ink inside active bright lime-mint pills and inside WhatsApp mockup screen */
+html.dark [class^="bg-[#D8FF9E]"],
+html.dark [class*=" bg-[#D8FF9E]"],
+html.dark [class^="bg-[#D8FF9E]"] *,
+html.dark [class*=" bg-[#D8FF9E]"] *,
+html.dark [data-theme-preserve],
+html.dark [data-theme-preserve] * {
+  color: #06140a !important;
+}
+
+html.dark [data-theme-preserve] .text-\[\#1B6E3A\] {
+  color: #1b6e3a !important;
+}
+
+html.dark [data-theme-preserve] .text-\[\#34B7F1\] {
+  color: #34b7f1 !important;
+}
+
+html.dark [data-theme-preserve] .bg-white,
+html.dark [data-theme-preserve] [class*="bg-white/"] {
+  background-color: #ffffff !important;
+}
+
+html.dark [data-theme-preserve] .bg-\[\#D9FDD3\] {
+  background-color: #d9fdd3 !important;
+}
+
+html.dark [data-theme-preserve] .bg-\[\#F6F8F6\] {
+  background-color: #f6f8f6 !important;
+}
+
+/* Lift dark CTA buttons on dark backgrounds so they remain vibrant */
+html.dark main > section:not(#beranda):not(#tentang) button.bg-\[\#06140A\],
+html.dark main > section:not(#beranda):not(#tentang) a.bg-\[\#06140A\],
+html.dark [role="dialog"] button.bg-\[\#06140A\],
+html.dark [role="dialog"] a.bg-\[\#06140A\],
+html.dark main > section:not(#beranda):not(#tentang) button.bg-\[\#0E5C32\],
+html.dark main > section:not(#beranda):not(#tentang) a.bg-\[\#0E5C32\] {
+  background-color: #155c32;
+  color: #ffffff;
+  border-color: rgba(216, 255, 158, 0.25);
+}
+
+html.dark main > section:not(#beranda):not(#tentang) button.bg-\[\#06140A\]:hover,
+html.dark main > section:not(#beranda):not(#tentang) a.bg-\[\#06140A\]:hover,
+html.dark [role="dialog"] button.bg-\[\#06140A\]:hover,
+html.dark [role="dialog"] a.bg-\[\#06140A\]:hover {
+  background-color: #1b743f;
+}
+
+/* Soft subtle hairline borders on dark glass cards */
+html.dark main > section:not(#beranda):not(#tentang) [class*="border-[#0A2210]"],
+html.dark [role="dialog"] [class*="border-[#0A2210]"] {
+  border-color: rgba(216, 255, 158, 0.14);
+}

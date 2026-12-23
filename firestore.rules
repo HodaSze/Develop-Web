@@ -1,0 +1,475 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email in ['dailycateringjogja@gmail.com', 'xyz.hoda@gmail.com'];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStudioMember() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/studio_members/$(request.auth.uid))
+      );
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function isSafeHttpOrEmptyUrl(val, maxLen) {
+      return val is string && val.size() <= maxLen && (val == '' || val.matches('^https?://.+'));
+    }
+
+    function isSafeAssetOrImageRef(val, maxLen) {
+      return val is string &&
+        val.size() <= maxLen &&
+        (
+          val == '' ||
+          (val.size() <= 500 && val.matches('^https?://.+')) ||
+          val.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isSafeHttpUrl(val, maxLen) {
+      return val is string && val.size() >= 8 && val.size() <= maxLen && val.matches('^https?://.+');
+    }
+
+    function isValidPackageId(pkgId) {
+      return pkgId in ['reguler', 'funsize', 'bigsize', 'fampack', 'diet', 'funhealthy', 'freshealthy'];
+    }
+
+    function isValidTierMap(m) {
+      return m is map &&
+        m.keys().hasAll(['harian1', 'harian2', 'makan5', 'makan10', 'makan20', 'makan40']) &&
+        m.keys().hasOnly(['harian1', 'harian2', 'makan5', 'makan10', 'makan20', 'makan40']) &&
+        isNonNegNumber(m.harian1, 100000000) &&
+        isNonNegNumber(m.harian2, 100000000) &&
+        isNonNegNumber(m.makan5, 100000000) &&
+        isNonNegNumber(m.makan10, 100000000) &&
+        isNonNegNumber(m.makan20, 100000000) &&
+        isNonNegNumber(m.makan40, 100000000);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == adminId && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidWeeklyMenu(data, menuId) {
+      return data.keys().hasAll(['id', 'packageId', 'day', 'session', 'name', 'description', 'note', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'packageId', 'day', 'session', 'name', 'description', 'note', 'updatedAt']) &&
+        data.id is string && data.id == menuId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        isValidPackageId(data.packageId) &&
+        data.day in ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'] &&
+        data.session in ['Lunch', 'Dinner'] &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 400 &&
+        data.note is string && data.note.size() <= 200 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPackagePricelist(data, pkgId) {
+      return data.keys().hasAll(['id', 'name', 'tagline', 'summary', 'image', 'imageAlt', 'reusable', 'disposable', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'tagline', 'summary', 'image', 'imageAlt', 'reusable', 'disposable', 'updatedAt']) &&
+        data.id is string && data.id == pkgId && isValidPackageId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 120 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400 &&
+        data.image is string && data.image.size() <= 500 &&
+        data.imageAlt is string && data.imageAlt.size() <= 200 &&
+        isValidTierMap(data.reusable) &&
+        isValidTierMap(data.disposable) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAddOnItem(data, addOnId) {
+      return data.keys().hasAll(['id', 'name', 'price', 'sortOrder', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'price', 'sortOrder', 'updatedAt']) &&
+        data.id is string && data.id == addOnId && data.id.size() >= 1 && data.id.size() <= 80 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        isNonNegNumber(data.price, 100000000) &&
+        isNonNegNumber(data.sortOrder, 9999) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidFoodGalleryVideo(data, videoId) {
+      return data.keys().hasAll(['id', 'title', 'caption', 'category', 'duration', 'packageTag', 'videoUrl', 'thumbnailUrl', 'sortOrder', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'title', 'caption', 'category', 'duration', 'packageTag', 'videoUrl', 'thumbnailUrl', 'sortOrder', 'updatedAt']) &&
+        data.id is string && data.id == videoId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 500 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 40 &&
+        data.packageTag is string && data.packageTag.size() <= 60 &&
+        data.videoUrl is string && data.videoUrl.size() <= 500 &&
+        data.thumbnailUrl is string && data.thumbnailUrl.size() <= 120000 &&
+        isNonNegNumber(data.sortOrder, 9999) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidTestimonial(data, testimonialId) {
+      return data.keys().hasAll(['id', 'name', 'initials', 'area', 'packageName', 'badgeText', 'rating', 'chatTime', 'replyTime', 'waMessage', 'mindayReply', 'quote', 'sortOrder', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'initials', 'area', 'packageName', 'badgeText', 'rating', 'chatTime', 'replyTime', 'waMessage', 'mindayReply', 'quote', 'sortOrder', 'updatedAt']) &&
+        data.id is string && data.id == testimonialId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4 &&
+        data.area is string && data.area.size() >= 1 && data.area.size() <= 80 &&
+        data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 80 &&
+        data.badgeText is string && data.badgeText.size() >= 1 && data.badgeText.size() <= 30 &&
+        data.rating is string && data.rating.size() >= 1 && data.rating.size() <= 20 &&
+        data.chatTime is string && data.chatTime.size() >= 1 && data.chatTime.size() <= 20 &&
+        data.replyTime is string && data.replyTime.size() >= 1 && data.replyTime.size() <= 20 &&
+        data.waMessage is string && data.waMessage.size() >= 1 && data.waMessage.size() <= 600 &&
+        data.mindayReply is string && data.mindayReply.size() >= 1 && data.mindayReply.size() <= 600 &&
+        data.quote is string && data.quote.size() >= 1 && data.quote.size() <= 600 &&
+        isNonNegNumber(data.sortOrder, 9999) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCmsConfig(data) {
+      return data.keys().hasAll(['galleryInitialized', 'testimonialsInitialized', 'updatedAt']) &&
+        data.keys().hasOnly(['galleryInitialized', 'testimonialsInitialized', 'updatedAt']) &&
+        data.galleryInitialized is bool &&
+        data.testimonialsInitialized is bool &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidLatLngPoint(pt) {
+      return pt is map &&
+        pt.keys().hasAll(['lat', 'lng']) &&
+        pt.keys().hasOnly(['lat', 'lng']) &&
+        (pt.lat is int || pt.lat is float) && pt.lat >= -90 && pt.lat <= 90 &&
+        (pt.lng is int || pt.lng is float) && pt.lng >= -180 && pt.lng <= 180;
+    }
+
+    function isValidCoverageArea(data, areaId) {
+      return data.keys().hasAll(['id', 'name', 'points', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'points', 'updatedAt']) &&
+        data.id is string && data.id == areaId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.points is list &&
+        data.points.size() >= 3 &&
+        data.points.size() <= 500 &&
+        isValidLatLngPoint(data.points[0]) &&
+        isValidLatLngPoint(data.points[1]) &&
+        isValidLatLngPoint(data.points[2]) &&
+        isValidLatLngPoint(data.points[data.points.size() - 1]) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidStudioMember(data, memberId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'division', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'division', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == memberId && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.division in ['Branding & Marketing', 'Content Writer', 'Visual Designer', 'Admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCreativeContent(data, contentId) {
+      return data.keys().hasAll([
+          'id', 'title', 'pillar', 'channel', 'format', 'status', 'publishDate',
+          'divisionOwner', 'assigneeName', 'menuRefId', 'menuRefLabel',
+          'brief', 'hook', 'caption', 'cta', 'hashtags', 'designBrief', 'assetUrl', 'notes',
+          'createdByUid', 'createdByName', 'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'pillar', 'channel', 'format', 'status', 'publishDate',
+          'divisionOwner', 'assigneeName', 'menuRefId', 'menuRefLabel',
+          'brief', 'hook', 'caption', 'cta', 'hashtags', 'designBrief', 'referenceAssetUrl', 'assetUrl', 'notes',
+          'createdByUid', 'createdByName', 'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == contentId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.pillar is string && data.pillar.size() <= 80 &&
+        data.channel in ['Instagram Feed', 'Instagram Reels', 'Instagram Story', 'TikTok', 'WhatsApp Broadcast', 'Website & Ads'] &&
+        data.format is string && data.format.size() <= 60 &&
+        data.status in ['idea', 'brief', 'copy', 'design', 'review', 'ready', 'posted'] &&
+        data.publishDate is string && data.publishDate.size() <= 20 &&
+        data.divisionOwner in ['Branding & Marketing', 'Content Writer', 'Visual Designer'] &&
+        data.assigneeName is string && data.assigneeName.size() <= 80 &&
+        data.menuRefId is string && data.menuRefId.size() <= 100 &&
+        data.menuRefLabel is string && data.menuRefLabel.size() <= 160 &&
+        data.brief is string && data.brief.size() <= 2000 &&
+        data.hook is string && data.hook.size() <= 400 &&
+        data.caption is string && data.caption.size() <= 3000 &&
+        data.cta is string && data.cta.size() <= 300 &&
+        data.hashtags is string && data.hashtags.size() <= 600 &&
+        data.designBrief is string && data.designBrief.size() <= 2000 &&
+        (!('referenceAssetUrl' in data) || isSafeAssetOrImageRef(data.referenceAssetUrl, 120000)) &&
+        isSafeAssetOrImageRef(data.assetUrl, 120000) &&
+        data.notes is string && data.notes.size() <= 1500 &&
+        data.createdByUid is string && isValidId(data.createdByUid) &&
+        data.createdByName is string && data.createdByName.size() <= 120 &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid && isValidId(data.updatedByUid) &&
+        data.updatedByName is string && data.updatedByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidBrandGuideline(data, guidelineId) {
+      return data.keys().hasAll([
+          'id', 'brandSummary', 'tagline', 'toneOfVoice', 'audience',
+          'keyMessages', 'dosText', 'dontsText',
+          'primaryColorHex', 'accentColorHex', 'surfaceColorHex', 'inkColorHex',
+          'displayFont', 'bodyFont', 'updatedByUid', 'updatedByName', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'brandSummary', 'tagline', 'toneOfVoice', 'audience',
+          'keyMessages', 'dosText', 'dontsText',
+          'primaryColorHex', 'accentColorHex', 'surfaceColorHex', 'inkColorHex',
+          'displayFont', 'bodyFont', 'updatedByUid', 'updatedByName', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == guidelineId && data.id.size() >= 1 && data.id.size() <= 80 &&
+        data.brandSummary is string && data.brandSummary.size() <= 1500 &&
+        data.tagline is string && data.tagline.size() <= 200 &&
+        data.toneOfVoice is string && data.toneOfVoice.size() <= 1500 &&
+        data.audience is string && data.audience.size() <= 1000 &&
+        data.keyMessages is string && data.keyMessages.size() <= 2000 &&
+        data.dosText is string && data.dosText.size() <= 2000 &&
+        data.dontsText is string && data.dontsText.size() <= 2000 &&
+        data.primaryColorHex is string && data.primaryColorHex.size() <= 20 &&
+        data.accentColorHex is string && data.accentColorHex.size() <= 20 &&
+        data.surfaceColorHex is string && data.surfaceColorHex.size() <= 20 &&
+        data.inkColorHex is string && data.inkColorHex.size() <= 20 &&
+        data.displayFont is string && data.displayFont.size() <= 120 &&
+        data.bodyFont is string && data.bodyFont.size() <= 120 &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid && isValidId(data.updatedByUid) &&
+        data.updatedByName is string && data.updatedByName.size() <= 120 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCreativeAsset(data, assetId) {
+      return data.keys().hasAll([
+          'id', 'title', 'category', 'format', 'url', 'notes', 'status',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'category', 'format', 'url', 'notes', 'status',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == assetId && data.id.size() >= 1 && data.id.size() <= 100 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.category in ['Logo & Brand Mark', 'Template Feed & Story', 'Foto Produk', 'Video & Reels', 'Font & Grafis', 'Dokumen & Brief'] &&
+        data.format is string && data.format.size() <= 60 &&
+        isSafeHttpUrl(data.url, 500) &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.status in ['draft', 'approved', 'archived'] &&
+        data.createdByUid is string && isValidId(data.createdByUid) &&
+        data.createdByName is string && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminUser(incoming(), adminId) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isValidAdminUser(incoming(), adminId) && isAdmin() &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'updatedAt']);
+      allow delete: if isValidId(adminId) && isAdmin() && request.auth.uid != adminId;
+    }
+
+    match /weekly_menus/{menuId} {
+      allow get: if isValidId(menuId);
+      allow list: if true;
+      allow create: if isValidId(menuId) && isAdmin() && isValidWeeklyMenu(incoming(), menuId);
+      allow update: if isValidId(menuId) && isValidWeeklyMenu(incoming(), menuId) && isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['packageId', 'day', 'session', 'name', 'description', 'note', 'updatedAt']);
+      allow delete: if isValidId(menuId) && isAdmin();
+    }
+
+    match /package_pricelists/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if true;
+      allow create: if isValidId(packageId) && isAdmin() && isValidPackagePricelist(incoming(), packageId);
+      allow update: if isValidId(packageId) && isValidPackagePricelist(incoming(), packageId) && isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'summary', 'image', 'imageAlt', 'reusable', 'disposable', 'updatedAt']);
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    match /add_on_items/{addOnId} {
+      allow get: if isValidId(addOnId);
+      allow list: if true;
+      allow create: if isValidId(addOnId) && isAdmin() && isValidAddOnItem(incoming(), addOnId);
+      allow update: if isValidId(addOnId) && isValidAddOnItem(incoming(), addOnId) && isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(addOnId) && isAdmin();
+    }
+
+    match /food_gallery_videos/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if true;
+      allow create: if isValidId(videoId) && isAdmin() && isValidFoodGalleryVideo(incoming(), videoId);
+      allow update: if isValidId(videoId) && isValidFoodGalleryVideo(incoming(), videoId) && isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'category', 'duration', 'packageTag', 'videoUrl', 'thumbnailUrl', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId);
+      allow list: if true;
+      allow create: if isValidId(testimonialId) && isAdmin() && isValidTestimonial(incoming(), testimonialId);
+      allow update: if isValidId(testimonialId) && isValidTestimonial(incoming(), testimonialId) && isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'initials', 'area', 'packageName', 'badgeText', 'rating', 'chatTime', 'replyTime', 'waMessage', 'mindayReply', 'quote', 'sortOrder', 'updatedAt']);
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    match /cms_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create: if isValidId(configId) && isAdmin() && isValidCmsConfig(incoming());
+      allow update: if isValidId(configId) && isValidCmsConfig(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['galleryInitialized', 'testimonialsInitialized', 'updatedAt']);
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /coverage_areas/{areaId} {
+      allow get: if isValidId(areaId);
+      allow list: if true;
+      allow create: if isValidId(areaId) && isAdmin() && isValidCoverageArea(incoming(), areaId);
+      allow update: if isValidId(areaId) && isValidCoverageArea(incoming(), areaId) && isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'points', 'updatedAt']);
+      allow delete: if isValidId(areaId) && isAdmin();
+    }
+
+    // --- Creative Studio Internal Collections (Private to Admin & Studio Members) ---
+    match /studio_members/{memberId} {
+      allow get: if isValidId(memberId) && (isAdmin() || (isVerifiedUser() && request.auth.uid == memberId));
+      allow list: if isAdmin();
+      allow create: if isValidId(memberId) && isAdmin() && isValidStudioMember(incoming(), memberId) && incoming().createdAt == request.time;
+      allow update: if isValidId(memberId) && isValidStudioMember(incoming(), memberId) && isAdmin() &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'division', 'updatedAt']);
+      allow delete: if isValidId(memberId) && isAdmin();
+    }
+
+    match /creative_contents/{contentId} {
+      allow get: if isValidId(contentId) && isStudioMember();
+      allow list: if isStudioMember();
+      allow create: if isValidId(contentId) &&
+        isValidCreativeContent(incoming(), contentId) &&
+        isStudioMember() &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(contentId) &&
+        isValidCreativeContent(incoming(), contentId) &&
+        isStudioMember() &&
+        incoming().id == existing().id &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'pillar', 'channel', 'format', 'status', 'publishDate',
+          'divisionOwner', 'assigneeName', 'menuRefId', 'menuRefLabel',
+          'brief', 'hook', 'caption', 'cta', 'hashtags', 'designBrief', 'referenceAssetUrl', 'assetUrl', 'notes',
+          'updatedByUid', 'updatedByName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(contentId) && (
+        isAdmin() ||
+        (isStudioMember() && existing().createdByUid == request.auth.uid)
+      );
+    }
+
+    match /brand_guidelines/{guidelineId} {
+      allow get: if isValidId(guidelineId) && isStudioMember();
+      allow list: if isStudioMember();
+      allow create: if isValidId(guidelineId) && isValidBrandGuideline(incoming(), guidelineId) && isStudioMember();
+      allow update: if isValidId(guidelineId) && isValidBrandGuideline(incoming(), guidelineId) && isStudioMember() &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandSummary', 'tagline', 'toneOfVoice', 'audience',
+          'keyMessages', 'dosText', 'dontsText',
+          'primaryColorHex', 'accentColorHex', 'surfaceColorHex', 'inkColorHex',
+          'displayFont', 'bodyFont', 'updatedByUid', 'updatedByName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(guidelineId) && isAdmin();
+    }
+
+    match /creative_assets/{assetId} {
+      allow get: if isValidId(assetId) && isStudioMember();
+      allow list: if isStudioMember();
+      allow create: if isValidId(assetId) &&
+        isValidCreativeAsset(incoming(), assetId) &&
+        isStudioMember() &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(assetId) &&
+        isValidCreativeAsset(incoming(), assetId) &&
+        isStudioMember() &&
+        incoming().id == existing().id &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'format', 'url', 'notes', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(assetId) && (
+        isAdmin() ||
+        (isStudioMember() && existing().createdByUid == request.auth.uid)
+      );
+    }
+  }
+}
